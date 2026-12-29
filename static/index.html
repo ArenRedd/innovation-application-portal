@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Innovation Project Application Portal with integrated AI-text review." />
+    <title>GRANT.LAB | Innovation Project Application</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="wordmark" href="#top" aria-label="GRANT.LAB home">GRANT<span>.</span>LAB</a>
+        <p class="header-status" id="api-status" aria-live="polite">
+          <i></i>
+          <span>Checking detector API...</span>
+        </p>
+        <nav class="desktop-nav" aria-label="Primary navigation">
+          <a href="#details">Details</a>
+          <a href="#narratives">Narratives</a>
+          <a href="#milestones">Milestones</a>
+          <a href="#submit-band">Submit <i data-lucide="arrow-up-right"></i></a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero shell" aria-labelledby="hero-title">
+        <div class="hero-kicker">
+          <span>01</span>
+          <p>PROJECT<br />APPLICATION</p>
+        </div>
+        <div class="hero-main">
+          <p class="mono-label">$ new_application --verify-text</p>
+          <h1 id="hero-title">Project<br />Application<span>.</span></h1>
+          <div class="hero-bottom">
+            <p>
+              Submit complete project details, milestone budgets, and presentation files.
+              Long-form narratives are screened in real time using the connected AI-text detector API.
+            </p>
+            <a class="circle-link" href="#details" aria-label="Start application form">
+              <i data-lucide="arrow-down-right"></i>
+            </a>
+          </div>
+        </div>
+        <aside class="hero-note">
+          <p>REQUIRED FIELDS<br />MARKED WITH <strong class="req-mark">*</strong></p>
+          <p>PPT MAX SIZE<br />15 MB (.PPT / .PPTX / .PDF)</p>
+          <p>AI TEXT CHECK<br />MIN 100 WORDS / FLAG &ge; 0.94</p>
+        </aside>
+      </section>
+
+      <form id="application-form" novalidate enctype="multipart/form-data">
+        <!-- SECTION 02: DETAILS OF THE PROJECT (CORE) -->
+        <section id="details" class="section-block shell section-rule">
+          <div class="section-label">
+            <span>02</span>
+            <p>DETAILS OF<br />THE PROJECT</p>
+          </div>
+
+          <div class="section-content">
+            <div class="split-intro">
+              <h2>Core identity,<br /><em>classification</em>,<br />and partners.</h2>
+              <div class="intro-copy">
+                <p>
+                  Provide accurate institutional details, product classification, and partner consent
+                  before proceeding to the technical narrative.
+                </p>
+                <p class="mono-hint">
+                  Drafts save automatically in your browser. Files must be attached again after a page reload.
+                </p>
+              </div>
+            </div>
+
+            <div class="field-grid field-grid-2">
+              <div class="field-cell">
+                <label for="incubation_center">Name of the Incubation Center <span class="req">*</span></label>
+                <input
+                  id="incubation_center"
+                  name="incubation_center"
+                  type="text"
+                  required
+                  placeholder="e.g. Arohan Technology Business Incubator"
+                />
+              </div>
+
+              <div class="field-cell">
+                <label for="mentor_name">Name of the Mentor <span class="opt">(Optional)</span></label>
+                <input
+                  id="mentor_name"
+                  name="mentor_name"
+                  type="text"
+                  placeholder="Faculty or industry mentor name"
+                />
+              </div>
+
+              <div class="field-cell">
+                <label for="project_title">Project Title <span class="req">*</span></label>
+                <input
+                  id="project_title"
+                  name="project_title"
+                  type="text"
+                  required
+                  placeholder="Concise, descriptive title"
+                />
+              </div>
+
+              <div class="field-cell">
+                <label for="product_name">Name of the Product <span class="req">*</span></label>
+                <input
+                  id="product_name"
+                  name="product_name"
+                  type="text"
+                  required
+                  placeholder="Working brand or product name"
+                />
+              </div>
+
+              <div class="field-cell">
+                <label for="innovation_type">Innovation Type <span class="req">*</span></label>
+                <select id="innovation_type" name="innovation_type" required>
+                  <option value="">Select innovation type</option>
+                  <option value="Product">Product</option>
+                  <option value="Process">Process</option>
+                  <option value="Service">Service</option>
+                  <option value="Business Model">Business Model</option>
+                  <option value="Deep Tech / Hardware">Deep Tech / Hardware</option>
+                  <option value="Software / AI">Software / AI</option>
+                </select>
+              </div>
+
+              <div class="field-cell">
+                <label for="sector">Sector <span class="req">*</span></label>
+                <select id="sector" name="sector" required>
+                  <option value="">Select primary sector</option>
+                  <option value="Agriculture & Food Tech">Agriculture &amp; Food Tech</option>
+                  <option value="AI, ML & Software">AI, ML &amp; Software</option>
+                  <option value="Clean Energy & Sustainability">Clean Energy &amp; Sustainability</option>
+                  <option value="Healthcare & MedTech">Healthcare &amp; MedTech</option>
+                  <option value="Manufacturing & Robotics">Manufacturing &amp; Robotics</option>
+                  <option value="Mobility & Automotive">Mobility &amp; Automotive</option>
+                  <option value="Education Technology">Education Technology</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div class="field-cell">
+                <label for="sub_sector">Sub Sector <span class="req">*</span></label>
+                <input
+                  id="sub_sector"
+                  name="sub_sector"
+                  type="text"
+                  required
+                  placeholder="e.g. Precision Irrigation / Diagnostic Imaging"
+                />
+              </div>
+
+              <div class="field-cell">
+                <span class="field-heading">
+                  Is it invention or an upgrade to existing product/services <span class="req">*</span>
+                </span>
+                <div class="radio-group" role="radiogroup" aria-label="Invention or upgrade">
+                  <label class="radio-tile">
+                    <input type="radio" name="invention_or_upgrade" value="New Invention" required />
+                    <span>New Invention</span>
+                  </label>
+                  <label class="radio-tile">
+                    <input type="radio" name="invention_or_upgrade" value="Upgrade to Existing Product/Service" required />
+                    <span>Upgrade to Existing</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="upload-box" data-max-mb="10">
+              <div class="upload-meta">
+                <span class="mono-index">ATTACHMENT / 01</span>
+                <label for="consent_letter">
+                  Attach consent letter from Knowledge Partner <span class="req">*</span>
+                </label>
+                <p>Signed PDF, DOC, DOCX, JPG, or PNG file. Maximum upload size 10 MB.</p>
+              </div>
+              <div class="upload-control">
+                <input
+                  id="consent_letter"
+                  name="consent_letter"
+                  type="file"
+                  required
+                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                />
+                <span class="file-status" id="consent_letter_status">No file selected</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 03: NARRATIVES & AI-TEXT CHECK -->
+        <section id="narratives" class="section-block shell section-rule">
+          <div class="section-label">
+            <span>03</span>
+            <p>TECHNICAL<br />NARRATIVE</p>
+          </div>
+
+          <div class="section-content">
+            <div class="narrative-toolbar">
+              <div>
+                <h2>Clarity, evidence,<br />and <em>original</em> thinking.</h2>
+                <p class="toolbar-note">
+                  Each narrative can be scanned individually or in one batch against
+                  <code>POST /detect</code> (reliable above 100 words; flags at score &ge; 0.94).
+                </p>
+              </div>
+              <button type="button" class="btn-outline" id="check-all-btn">
+                <span>Run AI Check on All</span>
+                <i data-lucide="scan-text"></i>
+              </button>
+            </div>
+
+            <div class="batch-summary" id="batch-summary" hidden aria-live="polite"></div>
+
+            <div class="narrative-list">
+              <!-- Problem Statement -->
+              <article class="narrative-row" data-field="problem_statement">
+                <div class="row-head">
+                  <span class="row-index">01</span>
+                  <label for="problem_statement">Problem Statement <span class="req">*</span></label>
+                  <div class="row-actions">
+                    <span class="word-count" data-count-for="problem_statement">0 words</span>
+                    <button type="button" class="btn-mini" data-detect-btn="problem_statement">
+                      Check AI
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  id="problem_statement"
+                  name="problem_statement"
+                  rows="5"
+                  required
+                  data-detectable="true"
+                  placeholder="Describe the specific gap, who faces it, and why current alternatives fall short."
+                ></textarea>
+                <div class="detect-result" id="result-problem_statement" hidden></div>
+              </article>
+
+              <!-- Solution Proposed -->
+              <article class="narrative-row" data-field="solution_proposed">
+                <div class="row-head">
+                  <span class="row-index">02</span>
+                  <label for="solution_proposed">Solution Proposed <span class="req">*</span></label>
+                  <div class="row-actions">
+                    <span class="word-count" data-count-for="solution_proposed">0 words</span>
+                    <button type="button" class="btn-mini" data-detect-btn="solution_proposed">
+                      Check AI
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  id="solution_proposed"
+                  name="solution_proposed"
+                  rows="5"
+                  required
+                  data-detectable="true"
+                  placeholder="Explain the core mechanism or approach behind your proposed solution."
+                ></textarea>
+                <div class="detect-result" id="result-solution_proposed" hidden></div>
+              </article>
+
+              <!-- Detailed Description -->
+              <article class="narrative-row" data-field="detailed_description">
+                <div class="row-head">
+                  <span class="row-index">03</span>
+                  <label for="detailed_description">
+                    Detailed description of the product and services <span class="req">*</span>
+                  </label>
+                  <div class="row-actions">
+                    <span class="word-count" data-count-for="detailed_description">0 words</span>
+                    <button type="button" class="btn-mini" data-detect-btn="detailed_description">
+                      Check AI
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  id="detailed_description"
+                  name="detailed_description"
+                  rows="6"
+                  required
+                  data-detectable="true"
+                  placeholder="Detail architecture, components, workflows, deliverables, and user experience."
+                ></textarea>
+                <div class="detect-result" id="result-detailed_description" hidden></div>
+              </article>
+
+              <!-- Scope of the project -->
+              <article class="narrative-row" data-field="project_scope">
+                <div class="row-head">
+                  <span class="row-index">04</span>
+                  <label for="project_scope">Scope of the project <span class="req">*</span></label>
+                  <div class="row-actions">
+                    <span class="word-count" data-count-for="project_scope">0 words</span>
+                    <button type="button" class="btn-mini" data-detect-btn="project_scope">
+                      Check AI
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  id="project_scope"
+                  name="project_scope"
+                  rows="4"
+                  required
+                  data-detectable="true"
+                  placeholder="Define what is in scope for this phase, target users, and boundaries."
+                ></textarea>
+                <div class="detect-result" id="result-project_scope" hidden></div>
+              </article>
+
+              <!-- Need of this project -->
+              <article class="narrative-row" data-field="project_need">
+                <div class="row-head">
+                  <span class="row-index">05</span>
+                  <label for="project_need">Need of this project <span class="req">*</span></label>
+                  <div class="row-actions">
+                    <span class="word-count" data-count-for="project_need">0 words</span>
+                    <button type="button" class="btn-mini" data-detect-btn="project_need">
+                      Check AI
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  id="project_need"
+                  name="project_need"
+                  rows="4"
+                  required
+                  data-detectable="true"
+                  placeholder="Explain market urgency, operational pain points, and evidence supporting demand."
+                ></textarea>
+                <div class="detect-result" id="result-project_need" hidden></div>
+              </article>
+
+              <!-- Competitive and technical advantage -->
+              <article class="narrative-row" data-field="competitive_advantage">
+                <div class="row-head">
+                  <span class="row-index">06</span>
+                  <label for="competitive_advantage">
+                    Competitive and technical advantage <span class="req">*</span>
+                  </label>
+                  <div class="row-actions">
+                    <span class="word-count" data-count-for="competitive_advantage">0 words</span>
+                    <button type="button" class="btn-mini" data-detect-btn="competitive_advantage">
+                      Check AI
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  id="competitive_advantage"
+                  name="competitive_advantage"
+                  rows="4"
+                  required
+                  data-detectable="true"
+                  placeholder="Compare your technical approach against existing competitors or standards."
+                ></textarea>
+                <div class="detect-result" id="result-competitive_advantage" hidden></div>
+              </article>
+
+              <!-- Social and Environmental impact -->
+              <article class="narrative-row" data-field="social_environmental_impact">
+                <div class="row-head">
+                  <span class="row-index">07</span>
+                  <label for="social_environmental_impact">
+                    Social and Environmental impact of the Idea/Product <span class="req">*</span>
+                  </label>
+                  <div class="row-actions">
+                    <span class="word-count" data-count-for="social_environmental_impact">0 words</span>
+                    <button type="button" class="btn-mini" data-detect-btn="social_environmental_impact">
+                      Check AI
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  id="social_environmental_impact"
+                  name="social_environmental_impact"
+                  rows="4"
+                  required
+                  data-detectable="true"
+                  placeholder="Outline sustainability, energy, waste, employment, or community outcomes."
+                ></textarea>
+                <div class="detect-result" id="result-social_environmental_impact" hidden></div>
+              </article>
+
+              <!-- Collaboration -->
+              <article class="narrative-row" data-field="collaboration">
+                <div class="row-head">
+                  <span class="row-index">08</span>
+                  <label for="collaboration">
+                    What is the collaboration with another Companies/Organization <span class="req">*</span>
+                  </label>
+                  <div class="row-actions">
+                    <span class="word-count" data-count-for="collaboration">0 words</span>
+                    <button type="button" class="btn-mini" data-detect-btn="collaboration">
+                      Check AI
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  id="collaboration"
+                  name="collaboration"
+                  rows="3"
+                  required
+                  data-detectable="true"
+                  placeholder="List partner organizations, universities, labs, or write 'None at present' if independent."
+                ></textarea>
+                <div class="detect-result" id="result-collaboration" hidden></div>
+              </article>
+
+              <!-- Tangible benefits -->
+              <article class="narrative-row" data-field="tangible_benefits">
+                <div class="row-head">
+                  <span class="row-index">09</span>
+                  <label for="tangible_benefits">
+                    What are the tangible benefits expected on the idea? <span class="req">*</span>
+                  </label>
+                  <div class="row-actions">
+                    <span class="word-count" data-count-for="tangible_benefits">0 words</span>
+                    <button type="button" class="btn-mini" data-detect-btn="tangible_benefits">
+                      Check AI
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  id="tangible_benefits"
+                  name="tangible_benefits"
+                  rows="4"
+                  required
+                  data-detectable="true"
+                  placeholder="Quantify time saved, yield gain, error reduction, revenue, or cost reductions."
+                ></textarea>
+                <div class="detect-result" id="result-tangible_benefits" hidden></div>
+              </article>
+
+              <!-- Price advantage -->
+              <article class="narrative-row" data-field="price_advantage">
+                <div class="row-head">
+                  <span class="row-index">10</span>
+                  <label for="price_advantage">
+                    What is the price advantage to customers <span class="req">*</span>
+                  </label>
+                  <div class="row-actions">
+                    <span class="word-count" data-count-for="price_advantage">0 words</span>
+                    <button type="button" class="btn-mini" data-detect-btn="price_advantage">
+                      Check AI
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  id="price_advantage"
+                  name="price_advantage"
+                  rows="3"
+                  required
+                  data-detectable="true"
+                  placeholder="Compare unit cost, total cost of ownership, or pricing model against alternatives."
+                ></textarea>
+                <div class="detect-result" id="result-price_advantage" hidden></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 04: COST, TIMELINE & PPT UPLOAD -->
+        <section id="timeline" class="section-block shell section-rule">
+          <div class="section-label">
+            <span>04</span>
+            <p>COST, DATES<br />&amp; DECK</p>
+          </div>
+
+          <div class="section-content">
+            <div class="field-grid field-grid-2">
+              <div class="field-cell">
+                <label for="total_project_cost">Total cost of the project (INR) <span class="req">*</span></label>
+                <input
+                  id="total_project_cost"
+                  name="total_project_cost"
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                  placeholder="e.g. 500000"
+                />
+                <span class="field-hint">Should match the sum of milestone activities below.</span>
+              </div>
+
+              <div class="field-cell">
+                <label for="target_dates">
+                  Mention the target dates for completion of the prototype or to develop market ready product
+                  <span class="req">*</span>
+                </label>
+                <input
+                  id="target_dates"
+                  name="target_dates"
+                  type="text"
+                  required
+                  placeholder="e.g. Prototype: 30 Jun 2027 | Market-ready: 15 Dec 2027"
+                />
+                <span class="field-hint">Include both PoC/prototype and market-readiness milestones.</span>
+              </div>
+            </div>
+
+            <div class="upload-box upload-box-featured" data-max-mb="15">
+              <div class="upload-meta">
+                <span class="mono-index">ATTACHMENT / 02</span>
+                <label for="ppt_presentation">PPT Presentation <span class="req">*</span></label>
+                <p>Max upload size is 15MB. Accepted formats: .ppt, .pptx, .pdf.</p>
+              </div>
+              <div class="upload-control">
+                <input
+                  id="ppt_presentation"
+                  name="ppt_presentation"
+                  type="file"
+                  required
+                  accept=".ppt,.pptx,.pdf"
+                />
+                <span class="file-status" id="ppt_presentation_status">No file selected</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 05: PROJECT MILESTONE / ACTIVITY -->
+        <section id="milestones" class="section-block shell section-rule">
+          <div class="section-label">
+            <span>05</span>
+            <p>PROJECT<br />MILESTONE /<br />ACTIVITY</p>
+          </div>
+
+          <div class="section-content">
+            <div class="split-intro compact-intro">
+              <h2>Structured <em>budget</em><br />and milestone plan.</h2>
+              <div class="intro-copy">
+                <p>
+                  Enter the estimated expenditure (in INR) for each required activity category.
+                  Enter <code>0</code> if a category does not apply to your project.
+                </p>
+              </div>
+            </div>
+
+            <div class="capability-list">
+              <div class="milestone-row">
+                <span class="capability-index">01</span>
+                <div class="milestone-title">
+                  <i data-lucide="compass"></i>
+                  <label for="cost_rd_design">
+                    R&amp;D, Design Studies / Outsourcing Charges, Consultancy, Engineering Design Work
+                    <span class="req">*</span>
+                  </label>
+                </div>
+                <div class="milestone-input-wrap">
+                  <span class="currency-prefix">INR</span>
+                  <input
+                    id="cost_rd_design"
+                    name="cost_rd_design"
+                    class="milestone-cost"
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    placeholder="0"
+                  />
+                </div>
+              </div>
+
+              <div class="milestone-row">
+                <span class="capability-index">02</span>
+                <div class="milestone-title">
+                  <i data-lucide="boxes"></i>
+                  <label for="cost_raw_materials">
+                    Raw materials / Consumables / Spares <span class="req">*</span>
+                  </label>
+                </div>
+                <div class="milestone-input-wrap">
+                  <span class="currency-prefix">INR</span>
+                  <input
+                    id="cost_raw_materials"
+                    name="cost_raw_materials"
+                    class="milestone-cost"
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    placeholder="0"
+                  />
+                </div>
+              </div>
+
+              <div class="milestone-row">
+                <span class="capability-index">03</span>
+                <div class="milestone-title">
+                  <i data-lucide="wrench"></i>
+                  <label for="cost_fabrication">
+                    Fabrication / Manufacturing charges for PoC &amp; Prototype Development
+                    <span class="req">*</span>
+                  </label>
+                </div>
+                <div class="milestone-input-wrap">
+                  <span class="currency-prefix">INR</span>
+                  <input
+                    id="cost_fabrication"
+                    name="cost_fabrication"
+                    class="milestone-cost"
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    placeholder="0"
+                  />
+                </div>
+              </div>
+
+              <div class="milestone-row">
+                <span class="capability-index">04</span>
+                <div class="milestone-title">
+                  <i data-lucide="shield-check"></i>
+                  <label for="cost_ipr">
+                    Intellectual Property Rights / Patent Filing <span class="req">*</span>
+                  </label>
+                </div>
+                <div class="milestone-input-wrap">
+                  <span class="currency-prefix">INR</span>
+                  <input
+                    id="cost_ipr"
+                    name="cost_ipr"
+                    class="milestone-cost"
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    placeholder="0"
+                  />
+                </div>
+              </div>
+
+              <div class="milestone-row">
+                <span class="capability-index">05</span>
+                <div class="milestone-title">
+                  <i data-lucide="flask-conical"></i>
+                  <label for="cost_testing">
+                    Market Research / Testing and Validation / Laboratory Verification / Certification
+                    <span class="req">*</span>
+                  </label>
+                </div>
+                <div class="milestone-input-wrap">
+                  <span class="currency-prefix">INR</span>
+                  <input
+                    id="cost_testing"
+                    name="cost_testing"
+                    class="milestone-cost"
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    placeholder="0"
+                  />
+                </div>
+              </div>
+
+              <div class="milestone-row">
+                <span class="capability-index">06</span>
+                <div class="milestone-title">
+                  <i data-lucide="trending-up"></i>
+                  <label for="cost_feasibility">
+                    Feasibility Studies / Material Studies / Commercialisation Support Services /
+                    Consulting / Strategies to Market Entry Support <span class="req">*</span>
+                  </label>
+                </div>
+                <div class="milestone-input-wrap">
+                  <span class="currency-prefix">INR</span>
+                  <input
+                    id="cost_feasibility"
+                    name="cost_feasibility"
+                    class="milestone-cost"
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    placeholder="0"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Tri-Tone Summary Cards from DESIGN.md -->
+            <div class="work-grid summary-strip" aria-live="polite">
+              <article class="work-card card-red">
+                <div class="card-top">
+                  <span>DECLARED TOTAL</span>
+                  <i data-lucide="calculator"></i>
+                </div>
+                <h3 id="summary-declared">INR 0</h3>
+                <p>Target total cost entered in Project Details.</p>
+              </article>
+
+              <article class="work-card card-dark">
+                <div class="card-top">
+                  <span>MILESTONES SUM</span>
+                  <i data-lucide="layers-3"></i>
+                </div>
+                <h3 id="summary-allocated">INR 0</h3>
+                <p>Combined sum across all 6 milestone budget categories.</p>
+              </article>
+
+              <article class="work-card card-line">
+                <div class="card-top">
+                  <span>BALANCE</span>
+                  <i data-lucide="scale"></i>
+                </div>
+                <h3 id="summary-difference">INR 0</h3>
+                <p id="summary-balance-note">Enter costs to reconcile your budget.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 06: FULL-BLEED VERMILION SUBMIT BAND -->
+        <section id="submit-band" class="contact">
+          <div class="shell contact-inner">
+            <div class="section-label">
+              <span>06</span>
+              <p>REVIEW &amp;<br />SUBMIT</p>
+            </div>
+
+            <div class="contact-main">
+              <h2>Ready to submit<br />your proposal?</h2>
+              <p class="submit-lead">
+                On submission, all required fields and file size limits are validated and the
+                combined narrative is passed through <code>desklib/ai-text-detector-v1.01</code>.
+              </p>
+
+              <div class="submit-actions">
+                <button type="submit" class="btn-submit" id="submit-btn">
+                  <span>Submit Application</span>
+                  <i data-lucide="arrow-up-right"></i>
+                </button>
+                <button type="button" class="btn-ghost-light" id="clear-draft-btn">
+                  Clear Saved Draft
+                </button>
+              </div>
+
+              <div class="form-feedback" id="form-feedback" hidden aria-live="polite"></div>
+            </div>
+
+            <div class="contact-list">
+              <div class="contact-stat">
+                <span>TOTAL WORDS</span>
+                <b id="stat-total-words">0 words</b>
+              </div>
+              <div class="contact-stat">
+                <span>AI FLAG THRESHOLD</span>
+                <b>0.94 (min 100w)</b>
+              </div>
+              <div class="contact-stat">
+                <span>PPT FILE LIMIT</span>
+                <b>15 MB max</b>
+              </div>
+            </div>
+          </div>
+        </section>
+      </form>
+    </main>
+
+    <footer class="shell">
+      <span>&copy; <span id="year"></span> GRANT.LAB</span>
+      <span>POWERED BY FASTAPI &amp; DESKLIB AI DETECTOR</span>
+      <a href="#top">BACK TO TOP <i data-lucide="arrow-up"></i></a>
+    </footer>
+
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <a href="#details" class="active"><i data-lucide="file-text"></i><span>Details</span></a>
+      <a href="#narratives"><i data-lucide="scan-text"></i><span>Narrative</span></a>
+      <a href="#milestones"><i data-lucide="layers-3"></i><span>Budget</span></a>
+      <a href="#submit-band"><i data-lucide="send"></i><span>Submit</span></a>
+    </nav>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

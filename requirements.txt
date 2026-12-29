@@ -1,0 +1,6 @@
+torch
+transformers<5
+sentencepiece
+fastapi
+uvicorn
+python-multipart
