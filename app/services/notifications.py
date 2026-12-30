@@ -27,7 +27,7 @@ def _clip(text: str, limit: int = 320) -> str:
 
 def build_manager_review_message(application: Application) -> tuple[str, str]:
     ai_pct = format_ai_score_percent(application.latest_ai_score)
-    flag_tag = " [FLAGGED >= 15%]" if application.ai_flagged else ""
+    flag_tag = " [ADVISORY REVIEW FLAG]" if application.ai_flagged else ""
     rubric = application.rubric_results[0] if application.rubric_results else None
 
     if rubric and rubric.status == "completed":
@@ -108,7 +108,7 @@ def notify_manager_channels(
                 resp = client.post(url, json=payload)
                 resp.raise_for_status()
         except Exception as exc:
-            logger.warning("Telegram notification failed for %s: %s", application.reference_code, exc)
+            logger.warning("Telegram notification failed for %s: %s", application.reference_code, type(exc).__name__)
 
 
 def _get_acting_manager(db: Session) -> ManagerUser:
@@ -179,3 +179,22 @@ def handle_telegram_callback(
         return {"ok": False, "toast": f"Unknown action: {action}"}
     except HTTPException as exc:
         return {"ok": False, "toast": str(exc.detail)}
+
+def register_telegram_webhook() -> None:
+    """Register the webhook on every service start; no polling process needed."""
+    if not (settings.telegram_bot_token and settings.telegram_webhook_secret):
+        return
+    try:
+        response = httpx.post(
+            f"https://api.telegram.org/bot{settings.telegram_bot_token}/setWebhook",
+            json={"url": f"{settings.app_base_url}/api/telegram/webhook",
+                  "secret_token": settings.telegram_webhook_secret,
+                  "allowed_updates": ["message", "callback_query"]},
+            timeout=15,
+        )
+        response.raise_for_status()
+        if not response.json().get("ok"):
+            raise RuntimeError("Registration rejected")
+        logger.info("Telegram webhook registered")
+    except Exception as exc:
+        logger.warning("Telegram webhook registration failed: %s", type(exc).__name__)
