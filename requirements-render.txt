@@ -1,7 +1,4 @@
-# Lightweight dependency set for Render Free Tier (512 MB RAM).
-# Uses AI_DETECTOR_SKIP_LOAD=1 so applications queue safely as pending_ai_check.
-# For full on-server desklib/ai-text-detector-v1.01 inference, use a >= 4 GB RAM plan
-# and install requirements.txt instead.
+# Lean CPU inference, no PyTorch or Transformers
 fastapi
 uvicorn
 python-multipart
@@ -9,3 +6,6 @@ sqlalchemy>=2.0
 python-dotenv>=1.0
 httpx>=0.27
 bcrypt>=4.1
+onnxruntime>=1.20,<2
+numpy>=1.26,<3
+tokenizers>=0.20,<1
