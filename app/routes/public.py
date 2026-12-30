@@ -468,6 +468,17 @@ async def telegram_webhook(request: Request, db: Session = Depends(get_db)):
     upd = await request.json()
     cq = upd.get("callback_query")
     if not cq:
+        message = upd.get("message") or {}
+        chat = message.get("chat") or {}
+        if settings.telegram_bot_token and chat.get("type") == "private" and str(message.get("text", "")).split(" ", 1)[0].split("@", 1)[0] == "/start":
+            try:
+                async with httpx.AsyncClient(timeout=10) as client:
+                    await client.post(
+                        f"https://api.telegram.org/bot{settings.telegram_bot_token}/sendMessage",
+                        json={"chat_id": chat["id"], "text": f"Your Telegram chat ID is: {chat['id']}. Enter it in Render as TELEGRAM_CHAT_ID."},
+                    )
+            except httpx.HTTPError:
+                pass
         return {"ok": True}
 
     msg = cq.get("message") or {}

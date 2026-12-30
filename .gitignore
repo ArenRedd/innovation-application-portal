@@ -12,3 +12,5 @@ uploads/
 submissions/
 .pytest_cache/
 .archify/
+
+detector_model/

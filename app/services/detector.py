@@ -7,6 +7,7 @@ uses it as a decorator.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
 from app.config import settings
@@ -36,12 +37,14 @@ class DesklibDetectorService:
         self.tokenizer = None
         self.model = None
         self.torch_module = None
+        self.onnx_session = None
+        self.onnx_tokenizer = None
         self.model_error: Optional[str] = None
         self._scorer_override: Optional[Callable[[str], float]] = None
 
     @property
     def is_loaded(self) -> bool:
-        return self._scorer_override is not None or (
+        return self._scorer_override is not None or self.onnx_session is not None or (
             self.model is not None and self.tokenizer is not None and self.torch_module is not None
         )
 
@@ -50,6 +53,10 @@ class DesklibDetectorService:
         if settings.ai_detector_skip_load:
             self.model_error = "Model loading skipped via AI_DETECTOR_SKIP_LOAD=1"
             logger.warning(self.model_error)
+            return
+
+        if settings.ai_detector_backend == "onnx":
+            self._load_onnx()
             return
 
         try:
@@ -94,6 +101,55 @@ class DesklibDetectorService:
                 self.model_error,
             )
 
+    def _load_onnx(self) -> None:
+        """Load the pinned, compact CPU detector downloaded during build."""
+        try:
+            import onnxruntime as ort
+            from tokenizers import Tokenizer
+            root = Path(__file__).resolve().parents[2] / "detector_model"
+            tokenizer = Tokenizer.from_file(str(root / "tokenizer.json"))
+            tokenizer.enable_truncation(max_length=256, stride=32)
+            opts = ort.SessionOptions()
+            opts.intra_op_num_threads = 1
+            opts.inter_op_num_threads = 1
+            opts.enable_cpu_mem_arena = False
+            opts.enable_mem_pattern = False
+            opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+            session = ort.InferenceSession(str(root / "model_int8.onnx"), sess_options=opts,
+                                           providers=["CPUExecutionProvider"])
+            self.onnx_tokenizer = tokenizer
+            self.onnx_session = session
+            self.model_error = None
+            logger.info("Compact ONNX AI detector loaded")
+        except Exception as exc:
+            self.onnx_session = None
+            self.onnx_tokenizer = None
+            self.model_error = f"ONNX detector unavailable ({type(exc).__name__})"
+            logger.warning(self.model_error)
+
+    def _score_onnx(self, text: str) -> float:
+        import numpy as np
+        try:
+            encoded = self.onnx_tokenizer.encode(text)
+            weighted_sum = 0.0
+            token_count = 0
+            for enc in [encoded, *encoded.overflowing]:
+                inputs = {
+                    "input_ids": np.asarray([enc.ids], dtype=np.int64),
+                    "attention_mask": np.asarray([enc.attention_mask], dtype=np.int64),
+                }
+                logits = self.onnx_session.run(["logits"], inputs)[0][0]
+                probs = np.exp(logits - np.max(logits))
+                score = float(probs[1] / probs.sum())
+                if not np.isfinite(score):
+                    raise ValueError("Non-finite classifier result")
+                weight = sum(enc.attention_mask)
+                weighted_sum += score * weight
+                token_count += weight
+            return weighted_sum / max(token_count, 1)
+        except Exception as exc:
+            raise DetectorUnavailableError("ONNX detector inference failed") from exc
+
     def _chunk_words(self, words: List[str], chunk_size: int = 450, overlap: int = 40) -> List[str]:
         """Split very long text into overlapping word chunks before tokenizing."""
         if len(words) <= chunk_size:
@@ -119,6 +175,9 @@ class DesklibDetectorService:
             raise DetectorUnavailableError(
                 self.model_error or "AI detector model is not loaded."
             )
+
+        if self.onnx_session is not None:
+            return self._score_onnx(text)
 
         enc = self.tokenizer(
             text,

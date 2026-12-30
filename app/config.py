@@ -90,6 +90,7 @@ class Settings:
     )
 
     # Stage 1: AI detector
+    ai_detector_backend: str = field(default_factory=lambda: os.getenv("AI_DETECTOR_BACKEND", "torch"))
     ai_detector_model: str = field(
         default_factory=lambda: os.getenv("AI_DETECTOR_MODEL", "desklib/ai-text-detector-v1.01")
     )

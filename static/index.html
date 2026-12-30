@@ -551,7 +551,7 @@ textarea.input{height:auto;min-height:calc(150 * var(--u));
         <button type="button" class="btn btn-primary okbtn" data-next><span>Start application</span></button>
         <div class="divider"><span>In-person pitch</span></div>
         <p class="btn btn-pitch">Arifa Knowledge, Esanur, Keelaiyur, Tamil Nadu 611103</p>
-        <p class="cardfoot">Arifa Innovation &amp; Incubation Council &middot; <a href="/manager/login">Manager Sign In</a></p>
+        <p class="cardfoot">Arifa Innovation &amp; Incubation Council &middot; <a id="manager-sign-in" href="https://aiic-ivp-api.onrender.com/manager/login">Manager Sign In</a></p>
         <p class="err" role="alert" aria-live="assertive" hidden></p>
       </section>
 <section class="step" data-step data-validate="required"  hidden><div class="qhead"><span class="qnum" aria-hidden="true">1 →</span><div><label class="q" for="applicant_name">What's your name?</label><p class="qdesc">Your full name — this is who the decision email is addressed to.</p></div></div><input class="input fld" id="applicant_name" name="applicant_name" type="text" placeholder="Type your answer here..." autocomplete="name"><div class="actions"><button type="button" class="btn btn-primary okbtn" data-next>✓ OK</button><span class="hint">press <strong>Enter</strong> ⏎</span></div><p class="err" role="alert" aria-live="assertive" hidden></p></section>
@@ -785,6 +785,7 @@ textarea.input{height:auto;min-height:calc(150 * var(--u));
   const API_BASE = window.location.hostname.endsWith('github.io')
     ? 'https://aiic-ivp-api.onrender.com'
     : '';
+  document.getElementById('manager-sign-in').href = API_BASE + '/manager/login';
   form.addEventListener('submit', async ev => {
     ev.preventDefault();
     const e = steps[cur].querySelector('.err');
