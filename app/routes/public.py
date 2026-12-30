@@ -450,3 +450,47 @@ async def submit_revision(
         "status": application.status,
         "message": "Your revised sections have been submitted and re-checked.",
     }
+
+
+@router.post("/api/telegram/webhook")
+async def telegram_webhook(request: Request, db: Session = Depends(get_db)):
+    """Optional webhook endpoint for 24/7 Telegram inline buttons on Render."""
+    import hmac
+    import httpx
+    from app.services.notifications import handle_telegram_callback
+
+    if not settings.telegram_webhook_secret:
+        raise HTTPException(status_code=503, detail="TELEGRAM_WEBHOOK_SECRET is not configured.")
+    secret_hdr = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not hmac.compare_digest(secret_hdr, settings.telegram_webhook_secret):
+        raise HTTPException(status_code=403, detail="Invalid Telegram webhook secret.")
+
+    upd = await request.json()
+    cq = upd.get("callback_query")
+    if not cq:
+        return {"ok": True}
+
+    msg = cq.get("message") or {}
+    chat_id = str((msg.get("chat") or {}).get("id", ""))
+    cb_data = cq.get("data", "")
+    cb_id = cq["id"]
+
+    result = handle_telegram_callback(db, chat_id=chat_id, callback_data=cb_data)
+    if settings.telegram_bot_token:
+        api_base = f"https://api.telegram.org/bot{settings.telegram_bot_token}"
+        with httpx.Client(timeout=15) as client:
+            client.post(
+                f"{api_base}/answerCallbackQuery",
+                json={"callback_query_id": cb_id, "text": result["toast"], "show_alert": not result["ok"]},
+            )
+            if result.get("status_line") and msg.get("message_id"):
+                edit_payload = {
+                    "chat_id": chat_id,
+                    "message_id": msg["message_id"],
+                    "text": (msg.get("text") or "") + result["status_line"],
+                }
+                if result.get("clear_buttons"):
+                    edit_payload["reply_markup"] = {"inline_keyboard": []}
+                client.post(f"{api_base}/editMessageText", json=edit_payload)
+
+    return {"ok": True, "result": result["toast"]}

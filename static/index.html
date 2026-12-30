@@ -782,6 +782,9 @@ textarea.input{height:auto;min-height:calc(150 * var(--u));
   document.getElementById('nav-prev').addEventListener('click', prev);
   document.getElementById('nav-next').addEventListener('click', next);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const API_BASE = window.location.hostname.endsWith('github.io')
+    ? 'https://aiic-ivp-api.onrender.com'
+    : '';
   form.addEventListener('submit', async ev => {
     ev.preventDefault();
     const e = steps[cur].querySelector('.err');
@@ -849,7 +852,7 @@ textarea.input{height:auto;min-height:calc(150 * var(--u));
     if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
 
     try {
-      const res = await fetch('/api/applications', { method: 'POST', body: fd });
+      const res = await fetch(API_BASE + '/api/applications', { method: 'POST', body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || ('Submission failed (' + res.status + ')'));
       steps[cur].innerHTML =

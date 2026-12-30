@@ -49,6 +49,11 @@ class Settings:
     app_base_url: str = field(
         default_factory=lambda: os.getenv("APP_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
     )
+    cors_origins: List[str] = field(
+        default_factory=lambda: _get_list(
+            "CORS_ORIGINS", "https://arenredd.github.io,http://127.0.0.1:8000,http://localhost:8000"
+        )
+    )
     secret_key: str = field(
         default_factory=lambda: os.getenv("SECRET_KEY", "dev-only-change-secret-key-in-env")
     )

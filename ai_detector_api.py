@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
@@ -22,6 +23,14 @@ init_db()
 detector_service.load_model()
 
 app = FastAPI(title=settings.app_name, version="2.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Mount static assets (NOTE: applicant uploads live in settings.storage_dir, OUTSIDE static/)
 if settings.static_dir.exists():

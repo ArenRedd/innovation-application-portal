@@ -1,0 +1,51 @@
+services:
+  - type: web
+    name: aiic-ivp-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-render.txt
+    startCommand: uvicorn ai_detector_api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_BASE_URL
+        value: https://aiic-ivp-api.onrender.com
+      - key: CORS_ORIGINS
+        value: https://arenredd.github.io
+      - key: SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: AI_DETECTOR_SKIP_LOAD
+        value: "1"
+      - key: DATABASE_URL
+        value: sqlite:///./data/aiic_ivp.db
+      - key: STORAGE_DIR
+        value: ./storage
+      - key: LLM_BASE_URL
+        value: https://integrate.api.nvidia.com/v1
+      - key: LLM_MODEL
+        value: nvidia/nemotron-3.5-super-vl-120b-a12b
+      - key: LLM_API_KEY
+        sync: false
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        value: arifa.anandram@gmail.com
+      - key: SMTP_USE_TLS
+        value: "true"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+      - key: MANAGER_NOTIFY_EMAIL
+        sync: false
