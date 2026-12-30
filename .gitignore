@@ -1,6 +1,14 @@
 .venv/
 __pycache__/
 *.py[cod]
-submissions/
 .env
 .DS_Store
+*.db
+*.sqlite
+*.sqlite3
+data/
+storage/
+uploads/
+submissions/
+.pytest_cache/
+.archify/

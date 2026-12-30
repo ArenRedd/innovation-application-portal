@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Application Detail | AIIC Manager</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="wordmark" href="/manager">AIIC<span>.</span>MANAGER</a>
+        <p class="header-status online" id="mgr-identity"><i></i><span>Loading...</span></p>
+        <nav class="desktop-nav">
+          <a href="/manager">&larr; Back to Queue</a>
+          <button type="button" class="nav-btn" id="logout-btn">Sign Out</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="shell section-block single-col-page" id="detail-root">
+      <p class="mono-hint">Loading application...</p>
+    </main>
+
+    <!-- Decision Confirmation Modal -->
+    <div class="modal-backdrop" id="confirm-modal" hidden>
+      <div class="modal-card">
+        <span class="mono-index">CONFIRM DECISION</span>
+        <h3 id="modal-title">Confirm Action</h3>
+        <p id="modal-body" class="mono-hint"></p>
+        <div style="margin: 14px 0">
+          <label for="decision-note" class="mono-hint">Optional internal note</label>
+          <textarea id="decision-note" rows="3"></textarea>
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <button type="button" class="btn-mini" id="modal-cancel">Cancel</button>
+          <button type="button" class="btn-outline btn-solid-ink" id="modal-confirm">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const appId = window.location.pathname.split('/').pop();
+        const root = document.getElementById('detail-root');
+        const mgrIdentity = document.getElementById('mgr-identity').querySelector('span');
+        const modal = document.getElementById('confirm-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalBody = document.getElementById('modal-body');
+        const modalNote = document.getElementById('decision-note');
+        const modalConfirm = document.getElementById('modal-confirm');
+        const modalCancel = document.getElementById('modal-cancel');
+
+        let csrfToken = '';
+        let pendingOutcome = null;
+
+        const escapeHtml = (s) =>
+          String(s ?? '').replace(/[&<>"']/g, (c) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+          }[c]));
+
+        const fmtINR = (v) => `INR ${Number(v || 0).toLocaleString('en-IN')}`;
+
+        async function loadMe() {
+          const res = await fetch('/api/manager/me');
+          if (res.status === 401) { window.location.href = '/manager/login'; return false; }
+          const data = await res.json();
+          csrfToken = data.csrf_token;
+          mgrIdentity.textContent = data.manager.full_name;
+          return true;
+        }
+
+        async function postAction(url, bodyObj = {}) {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': csrfToken,
+            },
+            body: JSON.stringify(bodyObj),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `Request failed (${res.status})`);
+          return data;
+        }
+
+        function render(d) {
+          const aiScore = d.latest_ai_score_percent === null ? 'Unavailable' : `${d.latest_ai_score_percent.toFixed(1)}%`;
+          const aiFlagHtml = d.ai_flagged
+            ? `<span class="flag-badge">FLAGGED &ge; ${escapeHtml(d.ai_flag_threshold_percent)}%</span>`
+            : '';
+
+          const sectionsHtml = d.ai_check && d.ai_check.section_scores
+            ? Object.entries(d.ai_check.section_scores).map(([k, v]) => `
+                <div class="detail-kv">
+                  <span>${escapeHtml(k.replace(/_/g, ' '))}</span>
+                  <b>${v.score_percent === null ? 'N/A' : escapeHtml(v.score_percent + '%')} (${escapeHtml(v.words)} words, ${escapeHtml(v.verdict)})</b>
+                </div>
+              `).join('')
+            : '<p class="mono-hint">No completed AI check yet.</p>';
+
+          const rubricHtml = d.rubric && d.rubric.status === 'completed'
+            ? `
+              <div class="detail-grid">
+                <div class="detail-kv"><span>Innovation (${d.rubric.innovation.score}/45)</span><p>${escapeHtml(d.rubric.innovation.reason)}</p></div>
+                <div class="detail-kv"><span>Scalability (${d.rubric.scalability.score}/25)</span><p>${escapeHtml(d.rubric.scalability.reason)}</p></div>
+                <div class="detail-kv"><span>Economic Impact (${d.rubric.economic_impact.score}/20)</span><p>${escapeHtml(d.rubric.economic_impact.reason)}</p></div>
+                <div class="detail-kv"><span>Inclusivity &amp; Diversity (${d.rubric.inclusivity_diversity.score}/10)</span><p>${escapeHtml(d.rubric.inclusivity_diversity.reason)}</p></div>
+              </div>
+              <p class="mono-hint" style="margin-top:12px">Total: <strong>${d.rubric.total_score}/100</strong> | Model: ${escapeHtml(d.rubric.model_id)} | Prompt: ${escapeHtml(d.rubric.prompt_version)}</p>
+            `
+            : d.rubric && d.rubric.status === 'failed'
+              ? `<div class="form-feedback error">Rubric evaluation failed after ${d.rubric.attempts} attempts: ${escapeHtml(d.rubric.error_message || '')}</div>`
+              : '<p class="mono-hint">Rubric has not been evaluated yet.</p>';
+
+          const decisionHtml = d.decision
+            ? `<div class="batch-summary"><strong>Decision recorded:</strong> ${escapeHtml(d.decision.outcome.toUpperCase())} by ${escapeHtml(d.decision.manager_name)} (${escapeHtml(d.decision.manager_email)}) at ${escapeHtml(new Date(d.decision.decided_at).toLocaleString())}${d.decision.note ? `<br/>Note: ${escapeHtml(d.decision.note)}` : ''}</div>`
+            : `
+              <div class="action-row">
+                <button type="button" class="btn-outline btn-solid-ink" id="btn-approve">Approve Application</button>
+                <button type="button" class="btn-outline btn-danger-outline" id="btn-deny">Deny Application</button>
+              </div>
+            `;
+
+          const emailRows = d.email_logs.length
+            ? d.email_logs.map((log) => `
+                <tr>
+                  <td class="mono-cell">${escapeHtml(log.email_type)}</td>
+                  <td>${escapeHtml(log.recipient_email)}</td>
+                  <td>${escapeHtml(log.subject)}</td>
+                  <td><span class="status-badge status-${escapeHtml(log.status)}">${escapeHtml(log.status)}</span></td>
+                  <td class="mono-cell">#${escapeHtml(log.attempt_number)}</td>
+                  <td class="mono-hint">${escapeHtml(log.error_message || '')}</td>
+                  <td>${log.status === 'failed' ? `<button type="button" class="btn-mini" data-retry-email="${log.id}">Retry</button>` : ''}</td>
+                </tr>
+              `).join('')
+            : '<tr><td colspan="7" class="mono-hint">No emails logged yet.</td></tr>';
+
+          root.innerHTML = `
+            <div class="dash-head">
+              <div>
+                <span class="mono-index">${escapeHtml(d.reference_code)} &nbsp;|&nbsp; <span class="status-badge status-${escapeHtml(d.status)}">${escapeHtml(d.status)}</span></span>
+                <h2 style="margin-top:8px">${escapeHtml(d.project.project_title)}</h2>
+                <p class="mono-hint">Product: ${escapeHtml(d.project.product_name)} &nbsp;|&nbsp; Voucher ${escapeHtml(d.voucher.type)} (${fmtINR(d.voucher.amount_inr)})</p>
+              </div>
+            </div>
+
+            <div id="action-feedback" class="form-feedback" hidden></div>
+
+            <section class="detail-panel">
+              <h3>Stage 1 — AI Text Screening &nbsp; ${aiFlagHtml}</h3>
+              <p class="mono-hint">Overall AI Score (higher of checked sections): <strong class="${d.ai_flagged ? 'flag-red' : ''}">${escapeHtml(aiScore)}</strong></p>
+              <div class="detail-grid">${sectionsHtml}</div>
+              ${!d.decision ? `
+                <div class="action-row" style="margin-top:16px">
+                  <button type="button" class="btn-mini" id="btn-retry-ai">Retry AI Check</button>
+                  <button type="button" class="btn-mini" id="btn-continue-rubric">Continue to Rubric</button>
+                  <button type="button" class="btn-mini" id="btn-request-revision">Request Revision</button>
+                </div>
+              ` : ''}
+            </section>
+
+            <section class="detail-panel">
+              <h3>Stage 2 — Rubric Evaluation</h3>
+              ${rubricHtml}
+              ${!d.decision && d.status === 'rubric_failed' ? `<div class="action-row" style="margin-top:12px"><button type="button" class="btn-mini" id="btn-retry-rubric">Retry Rubric Evaluation</button></div>` : ''}
+            </section>
+
+            <section class="detail-panel">
+              <h3>Stage 3 — Manager Decision</h3>
+              ${decisionHtml}
+            </section>
+
+            <section class="detail-panel">
+              <h3>Email Delivery Log</h3>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>Type</th><th>To</th><th>Subject</th><th>Status</th><th>Attempt</th><th>Error</th><th></th></tr></thead>
+                  <tbody>${emailRows}</tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="detail-panel">
+              <h3>Applicant &amp; Project Details</h3>
+              <div class="detail-grid">
+                <div class="detail-kv"><span>Applicant</span><b>${escapeHtml(d.applicant.name)} (${escapeHtml(d.applicant.email)}, ${escapeHtml(d.applicant.phone)})</b></div>
+                <div class="detail-kv"><span>Incubation Center</span><b>${escapeHtml(d.project.incubation_center)}</b></div>
+                <div class="detail-kv"><span>Mentor</span><b>${escapeHtml(d.project.mentor_name || '—')}</b></div>
+                <div class="detail-kv"><span>Type / Sector</span><b>${escapeHtml(d.project.innovation_type)} / ${escapeHtml(d.project.sector)} / ${escapeHtml(d.project.sub_sector)}</b></div>
+                <div class="detail-kv"><span>Invention or Upgrade</span><b>${escapeHtml(d.idea.invention_or_upgrade)}</b></div>
+                <div class="detail-kv"><span>Target Completion Date</span><b>${escapeHtml(d.project.target_completion_date)}</b></div>
+              </div>
+            </section>
+
+            <section class="detail-panel">
+              <h3>Idea &amp; Proposal</h3>
+              ${Object.entries({
+                'Problem Statement': d.idea.problem_statement,
+                'Solution Proposed': d.idea.solution_proposed,
+                'Detailed Description': d.idea.detailed_description,
+                'Scope of the Project': d.idea.project_scope,
+                'Need of this Project': d.idea.project_need,
+                'Competitive & Technical Advantage': d.idea.competitive_advantage,
+                'Social & Environmental Impact': d.idea.social_environmental_impact,
+                'Collaborations': d.idea.collaborations,
+                'Tangible Benefits': d.idea.tangible_benefits,
+                'Price Advantage': d.idea.price_advantage,
+              }).map(([k, v]) => `<div class="detail-text-block"><span>${escapeHtml(k)}</span><p>${escapeHtml(v)}</p></div>`).join('')}
+            </section>
+
+            <section class="detail-panel">
+              <h3>Team (${escapeHtml(d.team.team_size)} members)</h3>
+              <div class="detail-grid">
+                ${d.team.members.map((m, i) => `<div class="detail-kv"><span>Member ${i + 1}</span><b>${escapeHtml(m.role)} — ${escapeHtml(m.discipline)}</b></div>`).join('')}
+              </div>
+              ${d.team.diversity_description ? `<div class="detail-text-block" style="margin-top:12px"><span>Team Diversity Description</span><p>${escapeHtml(d.team.diversity_description)}</p></div>` : ''}
+            </section>
+
+            <section class="detail-panel">
+              <h3>Budget (INR) — Server Total: ${fmtINR(d.budget.total)}</h3>
+              <div class="detail-grid">
+                <div class="detail-kv"><span>R&amp;D &amp; Design</span><b>${fmtINR(d.budget.rd_design)}</b></div>
+                <div class="detail-kv"><span>Raw Materials</span><b>${fmtINR(d.budget.raw_materials)}</b></div>
+                <div class="detail-kv"><span>Fabrication &amp; Prototype</span><b>${fmtINR(d.budget.fabrication)}</b></div>
+                <div class="detail-kv"><span>IPR &amp; Patents</span><b>${fmtINR(d.budget.ipr)}</b></div>
+                <div class="detail-kv"><span>Market Research &amp; Certification</span><b>${fmtINR(d.budget.testing_certification)}</b></div>
+                <div class="detail-kv"><span>Feasibility &amp; Commercialisation</span><b>${fmtINR(d.budget.feasibility_commercialisation)}</b></div>
+              </div>
+            </section>
+
+            <section class="detail-panel">
+              <h3>Uploaded Files</h3>
+              <div class="action-row">
+                ${d.files.map((f) => `<a class="btn-outline btn-link" href="${escapeHtml(f.download_url)}">${escapeHtml(f.file_kind)}: ${escapeHtml(f.original_filename)} (${(f.size_bytes / 1024).toFixed(1)} KB)</a>`).join('')}
+              </div>
+            </section>
+          `;
+
+          const showFeedback = (msg, isErr = false) => {
+            const box = document.getElementById('action-feedback');
+            box.hidden = false;
+            box.className = isErr ? 'form-feedback error' : 'form-feedback';
+            box.textContent = msg;
+          };
+
+          const bind = (id, fn) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('click', fn);
+          };
+
+          bind('btn-retry-ai', async () => {
+            try { render(await postAction(`/api/manager/applications/${appId}/retry-ai`)); }
+            catch (e) { showFeedback(e.message, true); }
+          });
+          bind('btn-continue-rubric', async () => {
+            try { render(await postAction(`/api/manager/applications/${appId}/continue-to-rubric`)); }
+            catch (e) { showFeedback(e.message, true); }
+          });
+          bind('btn-retry-rubric', async () => {
+            try { render(await postAction(`/api/manager/applications/${appId}/continue-to-rubric`)); }
+            catch (e) { showFeedback(e.message, true); }
+          });
+          bind('btn-request-revision', async () => {
+            const note = window.prompt('Optional note to include in the revision request email:') || '';
+            try {
+              const res = await postAction(`/api/manager/applications/${appId}/request-revision`, { manager_note: note });
+              render(res.application);
+              showFeedback(`Revision link sent (email status: ${res.email_status}).`);
+            } catch (e) { showFeedback(e.message, true); }
+          });
+          bind('btn-approve', () => openModal('approved', d.project.project_title));
+          bind('btn-deny', () => openModal('denied', d.project.project_title));
+
+          document.querySelectorAll('[data-retry-email]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              try {
+                const res = await postAction(`/api/manager/applications/${appId}/retry-email/${btn.dataset.retryEmail}`);
+                render(res.application);
+              } catch (e) { showFeedback(e.message, true); }
+            });
+          });
+        }
+
+        function openModal(outcome, title) {
+          pendingOutcome = outcome;
+          modalNote.value = '';
+          modalTitle.textContent = outcome === 'approved' ? 'Confirm Approval' : 'Confirm Denial';
+          modalBody.textContent = `Record final decision "${outcome.toUpperCase()}" for "${title}" and send the applicant email? This action cannot be undone.`;
+          modal.hidden = false;
+        }
+
+        modalCancel.addEventListener('click', () => { modal.hidden = true; pendingOutcome = null; });
+        modalConfirm.addEventListener('click', async () => {
+          if (!pendingOutcome) return;
+          modalConfirm.disabled = true;
+          try {
+            const updated = await postAction(`/api/manager/applications/${appId}/decision`, {
+              outcome: pendingOutcome,
+              note: modalNote.value.trim() || null,
+            });
+            modal.hidden = true;
+            pendingOutcome = null;
+            render(updated);
+          } catch (e) {
+            modal.hidden = true;
+            const box = document.getElementById('action-feedback');
+            if (box) { box.hidden = false; box.className = 'form-feedback error'; box.textContent = e.message; }
+          } finally {
+            modalConfirm.disabled = false;
+          }
+        });
+
+        async function load() {
+          const res = await fetch(`/api/manager/applications/${appId}`);
+          if (res.status === 401) { window.location.href = '/manager/login'; return; }
+          if (!res.ok) { root.innerHTML = '<p class="form-feedback error">Application not found.</p>'; return; }
+          render(await res.json());
+        }
+
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+          await fetch('/api/manager/logout', { method: 'POST', headers: { 'X-CSRF-Token': csrfToken } });
+          window.location.href = '/manager/login';
+        });
+
+        loadMe().then((ok) => { if (ok) load(); });
+      })();
+    </script>
+  </body>
+</html>

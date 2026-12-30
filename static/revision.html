@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Revise IVP Application | AIIC</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="wordmark" href="/">AIIC<span>.</span>IVP</a>
+        <p class="header-status online"><i></i><span>Secure Revision Link</span></p>
+      </div>
+    </header>
+
+    <main class="shell section-block single-col-page">
+      <div>
+        <div class="section-label"><span>01</span><p>REVISION<br />REQUEST</p></div>
+        <h2 style="margin-top: 18px">Revise your <em>flagged</em> sections.</h2>
+        <p class="mono-hint" id="rev-meta" style="margin-top: 12px">Loading revision details...</p>
+
+        <div id="rev-error" class="form-feedback error" hidden></div>
+        <div id="rev-note-box" class="batch-summary" hidden></div>
+
+        <form id="rev-form" hidden>
+          <div id="rev-fields" class="narrative-list"></div>
+          <div style="margin-top: 24px; display: flex; gap: 14px; align-items: center;">
+            <button type="submit" class="btn-outline" id="rev-submit-btn">
+              <span>Submit Revision</span>
+              <i data-lucide="arrow-up-right"></i>
+            </button>
+          </div>
+          <div id="rev-feedback" class="form-feedback" hidden></div>
+        </form>
+      </div>
+    </main>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+      (() => {
+        lucide.createIcons();
+        const token = window.location.pathname.split('/').pop();
+        const metaEl = document.getElementById('rev-meta');
+        const errEl = document.getElementById('rev-error');
+        const noteBox = document.getElementById('rev-note-box');
+        const form = document.getElementById('rev-form');
+        const fieldsWrap = document.getElementById('rev-fields');
+        const feedback = document.getElementById('rev-feedback');
+        const submitBtn = document.getElementById('rev-submit-btn');
+
+        const escapeHtml = (s) =>
+          String(s ?? '').replace(/[&<>"']/g, (c) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+          }[c]));
+
+        const countWords = (t) => {
+          const s = (t || '').trim();
+          return s ? s.split(/\s+/).length : 0;
+        };
+
+        let minWords = 80;
+        let requestedFields = [];
+
+        async function load() {
+          try {
+            const res = await fetch(`/api/revisions/${encodeURIComponent(token)}`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Invalid or expired link.');
+            minWords = data.ai_min_words || 80;
+            requestedFields = data.requested_fields || [];
+            metaEl.textContent = `Reference: ${data.reference_code} | Project: ${data.project_title} | Minimum ${minWords} words per section`;
+
+            if (data.manager_note) {
+              noteBox.hidden = false;
+              noteBox.innerHTML = `<strong>Manager note:</strong> ${escapeHtml(data.manager_note)}`;
+            }
+
+            fieldsWrap.innerHTML = '';
+            requestedFields.forEach((fname, idx) => {
+              const label = fname.replace(/_/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
+              const article = document.createElement('article');
+              article.className = 'narrative-row';
+              article.innerHTML = `
+                <div class="row-head">
+                  <span class="row-index">0${idx + 1}</span>
+                  <label for="rev-${escapeHtml(fname)}">${escapeHtml(label)} <span class="req">*</span></label>
+                  <div class="row-actions">
+                    <span class="word-count" id="wc-${escapeHtml(fname)}">0 words</span>
+                  </div>
+                </div>
+                <textarea id="rev-${escapeHtml(fname)}" name="${escapeHtml(fname)}" rows="7" required></textarea>
+              `;
+              const ta = article.querySelector('textarea');
+              ta.value = data.field_values[fname] || '';
+              const wcEl = article.querySelector('.word-count');
+              const update = () => {
+                const wc = countWords(ta.value);
+                wcEl.textContent = `${wc} words`;
+                wcEl.classList.toggle('ready', wc >= minWords);
+              };
+              ta.addEventListener('input', update);
+              update();
+              fieldsWrap.appendChild(article);
+            });
+
+            form.hidden = false;
+          } catch (err) {
+            metaEl.textContent = '';
+            errEl.hidden = false;
+            errEl.textContent = err.message || 'Could not load revision link.';
+          }
+        }
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          feedback.hidden = true;
+          const payload = {};
+          for (const fname of requestedFields) {
+            const val = document.getElementById(`rev-${fname}`).value.trim();
+            if (countWords(val) < minWords) {
+              feedback.hidden = false;
+              feedback.className = 'form-feedback error';
+              feedback.textContent = `${fname.replace(/_/g, ' ')} must be at least ${minWords} words.`;
+              return;
+            }
+            payload[fname] = val;
+          }
+
+          submitBtn.disabled = true;
+          try {
+            const res = await fetch(`/api/revisions/${encodeURIComponent(token)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Submission failed.');
+            form.innerHTML = `<div class="form-feedback"><h3>Revision submitted</h3><p>${escapeHtml(data.message)} Current status: <strong>${escapeHtml(data.status)}</strong>.</p></div>`;
+          } catch (err) {
+            feedback.hidden = false;
+            feedback.className = 'form-feedback error';
+            feedback.textContent = err.message || 'Unable to submit revision.';
+          } finally {
+            submitBtn.disabled = false;
+          }
+        });
+
+        load();
+      })();
+    </script>
+  </body>
+</html>

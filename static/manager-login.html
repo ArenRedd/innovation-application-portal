@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manager Sign In | AIIC IVP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="wordmark" href="/">AIIC<span>.</span>IVP</a>
+        <p class="header-status online"><i></i><span>Incubation Manager Portal</span></p>
+        <nav class="desktop-nav">
+          <a href="/">IVP Page</a>
+          <a href="/apply">Application Form</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="shell login-wrap">
+      <div class="login-card">
+        <span class="mono-index">PROTECTED ACCESS</span>
+        <h2>Manager <em>Sign In</em>.</h2>
+        <p class="mono-hint" style="margin: 12px 0 24px">
+          Arifa Innovation &amp; Incubation Council — IVP Review Desk
+        </p>
+
+        <form id="login-form">
+          <div class="form-stack">
+            <div>
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" required autocomplete="username" />
+            </div>
+            <div>
+              <label for="password">Password</label>
+              <input id="password" name="password" type="password" required autocomplete="current-password" />
+            </div>
+            <button type="submit" class="btn-outline btn-solid-ink" id="login-btn">
+              <span>Sign In</span>
+              <i data-lucide="arrow-up-right"></i>
+            </button>
+          </div>
+          <div id="login-error" class="form-feedback error" hidden></div>
+        </form>
+      </div>
+    </main>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+      (() => {
+        lucide.createIcons();
+        const form = document.getElementById('login-form');
+        const errBox = document.getElementById('login-error');
+        const btn = document.getElementById('login-btn');
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          errBox.hidden = true;
+          btn.disabled = true;
+          try {
+            const res = await fetch('/api/manager/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                email: document.getElementById('email').value.trim(),
+                password: document.getElementById('password').value,
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Sign in failed.');
+            window.location.href = '/manager';
+          } catch (err) {
+            errBox.hidden = false;
+            errBox.textContent = err.message || 'Unable to sign in.';
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

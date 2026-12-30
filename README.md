@@ -1,54 +1,65 @@
-# Innovation Project Application Portal + AI Text Detector
+# Arifa Innovation & Incubation Council (AIIC) — IVP Application Portal
 
-A complete project application portal styled with the **Editorial Paper & Vermilion** theme (`DESIGN.md`) and connected directly to the `desklib/ai-text-detector-v1.01` FastAPI backend (`ai_detector_api.py`).
+Backend and editorial web portal for the **Innovation Voucher Program (IVP)** of **Arifa Innovation & Incubation Council (AIIC)**, built with FastAPI, SQLAlchemy (SQLite by default, PostgreSQL-ready), `desklib/ai-text-detector-v1.01`, an OpenAI-compatible rubric evaluator, and SMTP notifications.
 
-## What's Included
+Styled with the **Editorial Paper & Vermilion** design system documented in `DESIGN.md`.
 
-- `ai_detector_api.py` — FastAPI server hosting both the AI-text detector (`/detect`, `/detect/batch`, `/health`), application submission endpoint (`/submit`), and the frontend UI (`/`).
-- `static/index.html` — Complete application form covering all required **Details of the Project** fields, file uploads (including **15 MB max PPT Presentation**), and all 6 **Project Milestone / Activity** budget rows.
-- `static/styles.css` — Theme implementation following `DESIGN.md` (`#f3f0e9` warm paper, `#151515` ink, `#e8362e` vermilion red, `Manrope` + `DM Mono` + `Georgia italic`, sharp `1px` borders, zero drop shadows).
-- `static/app.js` — Live word counters, per-field and batch AI checks, `localStorage` draft auto-save, 15 MB PPT validation, live milestone budget reconciliation, and `multipart/form-data` submission.
-- `DESIGN.md` — Reusable design system guide.
-- `requirements.txt` — Python dependencies (includes `python-multipart` for file uploads).
+## Pages & Routes
 
-## Quick Start
+| Path | Purpose |
+| :--- | :--- |
+| `/` | IVP overview page (benefits, Voucher A/B, who AIIC is, why AIIC offers IVP) |
+| `/apply` | IVP application form (Applicant, Voucher A/B, Project, Idea, Team, Budget, Target Date, Consent Letter, PPT/PPTX/PDF up to 15 MB) |
+| `/revision/{token}` | Secure, expiring link for applicants to revise flagged narrative sections |
+| `/manager/login` | Login-protected incubation manager sign-in |
+| `/manager` | Manager dashboard with status filters & application queue |
+| `/manager/applications/{id}` | Full detail view, protected file downloads, AI screening actions, rubric breakdown, Approve/Deny confirmation, email retry log |
+| `/health` | Service & AI detector status |
+| `/detect` | Direct AI-text detector endpoint (preserved) |
 
-1. **Install dependencies:**
+## Setup
+
+1. **Create a virtual environment and install dependencies:**
    ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
    pip install -r requirements.txt
    ```
 
-2. **Run the server (loads `desklib/ai-text-detector-v1.01` on first launch):**
+2. **Configure environment variables:**
    ```bash
-   uvicorn ai_detector_api:app --port 8000 --reload
+   cp .env.example .env
+   ```
+   Set `SECRET_KEY`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (default example: `nvidia/nemotron-3.5-super-vl-120b-a12b`), and `SMTP_*` values.
+
+   > For PostgreSQL in production, change `DATABASE_URL` in `.env` to `postgresql+psycopg://user:password@host/dbname`.
+
+3. **Create an incubation manager account (bcrypt-hashed password):**
+   ```bash
+   python scripts/create_manager.py
    ```
 
-3. **Open the application form:**
+4. **Run the server:**
+   ```bash
+   uvicorn ai_detector_api:app --port 8000
    ```
-   http://127.0.0.1:8000/
+   To run without downloading/loading the PyTorch AI detector model (applications are safely queued as `pending_ai_check`):
+   ```bash
+   AI_DETECTOR_SKIP_LOAD=1 uvicorn ai_detector_api:app --port 8000
    ```
 
-> **Tip (UI-only testing):** If you want to preview and test the form submission without downloading the PyTorch model first, set:
-> ```bash
-> AI_DETECTOR_SKIP_LOAD=1 uvicorn ai_detector_api:app --port 8000
-> ```
+## Workflow Stages
 
-## API Endpoints
+- **Stage 1 (AI Detection):** Checks `AI_CHECKED_FIELDS` (`problem_statement,solution_proposed` by default) separately using `desklib/ai-text-detector-v1.01` with the `torch.jit.script` compatibility shim. Requires at least `80` words per field, chunks long text with word-weighted averaging, and sets the overall score to the higher section score.
+  - `< 15%` → Stage 2 rubric evaluation
+  - `≥ 15%` → `ai_review` (manager chooses **Request revision** or **Continue to rubric**)
+  - Detector unavailable → `pending_ai_check` (never invents a score)
+- **Stage 2 (Rubric Evaluation):** Calls the OpenAI-compatible API (`temperature=0`), strips all applicant PII, validates strict JSON keys and integer ranges (`45/25/20/10`), calculates the total out of 100 in code, and retries twice on invalid output before marking `rubric_failed`.
+- **Stage 3 (Manager Decision & Email):** Atomic single-decision lock prevents double clicks. Sends exact Approval (no rubric score, no "shortlisted"/"selected") or Denial email and logs every attempt with retry support.
 
-| Method | Path | Purpose |
-| :--- | :--- | :--- |
-| `GET` | `/` | Serves the application form UI |
-| `GET` | `/health` | Returns server & model loading status |
-| `POST` | `/detect` | Scores a single narrative (`{"text": "..."}`) |
-| `POST` | `/detect/batch` | Scores multiple narrative fields + combined text |
-| `POST` | `/submit` | Validates uploads, saves JSON + files under `submissions/<ID>/`, and runs AI screening |
+## Running Tests
 
-## Submitted Data
-
-Each completed submission is stored locally in:
-```text
-submissions/APP-YYYYMMDD-XXXXXXXX/
-├── application.json
-├── <consent_letter_file>
-└── <ppt_presentation_file>
+Tests isolate the database and upload directory and mock the LLM & SMTP:
+```bash
+pytest -v
 ```

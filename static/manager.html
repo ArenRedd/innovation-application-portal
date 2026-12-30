@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manager Dashboard | AIIC IVP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="wordmark" href="/manager">AIIC<span>.</span>MANAGER</a>
+        <p class="header-status online" id="mgr-identity"><i></i><span>Loading...</span></p>
+        <nav class="desktop-nav">
+          <a href="/">IVP Page</a>
+          <a href="/apply">Form</a>
+          <button type="button" class="nav-btn" id="logout-btn">Sign Out</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="shell section-block single-col-page">
+      <div class="dash-head">
+        <div>
+          <span class="mono-index">AIIC / IVP REVIEW DASHBOARD</span>
+          <h2>Applications <em>Queue</em>.</h2>
+        </div>
+        <div class="filter-bar">
+          <label for="status-filter" class="mono-hint">Filter status:</label>
+          <select id="status-filter">
+            <option value="all">All statuses</option>
+            <option value="submitted">submitted</option>
+            <option value="pending_ai_check">pending_ai_check</option>
+            <option value="ai_review">ai_review</option>
+            <option value="revision_requested">revision_requested</option>
+            <option value="rubric_pending">rubric_pending</option>
+            <option value="rubric_failed">rubric_failed</option>
+            <option value="awaiting_decision">awaiting_decision</option>
+            <option value="approved">approved</option>
+            <option value="denied">denied</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="dash-stats" class="dash-stats"></div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ref</th>
+              <th>Project Title</th>
+              <th>Applicant</th>
+              <th>Voucher</th>
+              <th>Status</th>
+              <th>AI Score</th>
+              <th>Rubric</th>
+              <th>Submitted</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="apps-tbody">
+            <tr><td colspan="9" class="mono-hint">Loading applications...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+
+    <script>
+      (() => {
+        let csrfToken = '';
+        const tbody = document.getElementById('apps-tbody');
+        const filter = document.getElementById('status-filter');
+        const stats = document.getElementById('dash-stats');
+        const mgrIdentity = document.getElementById('mgr-identity').querySelector('span');
+
+        const escapeHtml = (s) =>
+          String(s ?? '').replace(/[&<>"']/g, (c) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+          }[c]));
+
+        async function loadMe() {
+          const res = await fetch('/api/manager/me');
+          if (res.status === 401) {
+            window.location.href = '/manager/login';
+            return false;
+          }
+          const data = await res.json();
+          csrfToken = data.csrf_token;
+          mgrIdentity.textContent = `${data.manager.full_name} (${data.manager.email})`;
+          return true;
+        }
+
+        async function loadApps() {
+          const st = filter.value;
+          const res = await fetch(`/api/manager/applications?status=${encodeURIComponent(st)}`);
+          if (res.status === 401) {
+            window.location.href = '/manager/login';
+            return;
+          }
+          const data = await res.json();
+          const c = data.counts || {};
+          const total = Object.values(c).reduce((a, b) => a + b, 0);
+          stats.innerHTML = `
+            <div class="stat-box"><span>TOTAL</span><b>${total}</b></div>
+            <div class="stat-box"><span>AI REVIEW</span><b>${c.ai_review || 0}</b></div>
+            <div class="stat-box"><span>AWAITING DECISION</span><b>${c.awaiting_decision || 0}</b></div>
+            <div class="stat-box"><span>APPROVED</span><b>${c.approved || 0}</b></div>
+          `;
+
+          if (!data.applications.length) {
+            tbody.innerHTML = '<tr><td colspan="9" class="mono-hint">No applications match this filter.</td></tr>';
+            return;
+          }
+
+          tbody.innerHTML = data.applications.map((app) => {
+            const aiText = app.latest_ai_score_percent === null
+              ? '—'
+              : `${app.latest_ai_score_percent.toFixed(1)}%`;
+            const aiClass = app.ai_flagged ? 'flag-red' : '';
+            const rubricText = app.rubric_total === null ? '—' : `${app.rubric_total}/100`;
+            const dateStr = new Date(app.created_at).toLocaleDateString();
+            return `
+              <tr>
+                <td class="mono-cell">${escapeHtml(app.reference_code)}</td>
+                <td><strong>${escapeHtml(app.project_title)}</strong><div class="mono-hint">${escapeHtml(app.sector)}</div></td>
+                <td>${escapeHtml(app.applicant_name)}<div class="mono-hint">${escapeHtml(app.applicant_email)}</div></td>
+                <td class="mono-cell">${escapeHtml(app.voucher_type)} (INR ${Number(app.voucher_amount_inr).toLocaleString('en-IN')})</td>
+                <td><span class="status-badge status-${escapeHtml(app.status)}">${escapeHtml(app.status)}</span></td>
+                <td class="mono-cell ${aiClass}">${escapeHtml(aiText)}${app.ai_flagged ? ' ⚠' : ''}</td>
+                <td class="mono-cell">${escapeHtml(rubricText)}</td>
+                <td class="mono-cell">${escapeHtml(dateStr)}</td>
+                <td><a class="btn-mini btn-link" href="/manager/applications/${app.id}">Open</a></td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        filter.addEventListener('change', loadApps);
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+          await fetch('/api/manager/logout', {
+            method: 'POST',
+            headers: { 'X-CSRF-Token': csrfToken },
+          });
+          window.location.href = '/manager/login';
+        });
+
+        loadMe().then((ok) => { if (ok) loadApps(); });
+      })();
+    </script>
+  </body>
+</html>
