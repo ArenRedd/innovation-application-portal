@@ -130,6 +130,9 @@ class Settings:
     manager_notify_email: str = field(default_factory=lambda: os.getenv("MANAGER_NOTIFY_EMAIL", "").strip())
     telegram_bot_token: str = field(default_factory=lambda: os.getenv("TELEGRAM_BOT_TOKEN", "").strip())
     telegram_chat_id: str = field(default_factory=lambda: os.getenv("TELEGRAM_CHAT_ID", "").strip())
+    telegram_webhook_secret: str = field(
+        default_factory=lambda: os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
+    )
 
     @property
     def max_ppt_bytes(self) -> int:

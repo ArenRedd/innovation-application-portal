@@ -1,22 +1,20 @@
 """Optional testing-phase manager notification channels (Brevo email & Telegram).
 
-Because the production manager dashboard may not yet be accessible during testing,
-this module sends a compact review card containing:
-- Applied idea summary (project title, voucher, budget, problem & solution excerpt)
-- Stage 1 AI detection score (flagged if >= threshold)
-- Stage 2 AI-evaluated rubric breakdown and total
-- Direct link to the built-in login-protected manager detail page
+Includes interactive Telegram inline buttons (Approve / Deny / Request Revision)
+so the manager can test decisions directly from Telegram while the main dashboard
+is not yet connected.
 """
 from __future__ import annotations
 
 import logging
-from typing import Callable, Optional
+from typing import Any, Callable, Dict, Optional
 
 import httpx
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import Application
+from app.models import Application, ManagerUser
 from app.services.mailer import format_ai_score_percent, smtp_sender
 
 logger = logging.getLogger("aiic.notify")
@@ -63,6 +61,20 @@ def build_manager_review_message(application: Application) -> tuple[str, str]:
     return subject, body
 
 
+def build_telegram_reply_markup(application_id: int) -> Dict[str, Any]:
+    return {
+        "inline_keyboard": [
+            [
+                {"text": "✅ Approve", "callback_data": f"approve:{application_id}"},
+                {"text": "❌ Deny", "callback_data": f"deny:{application_id}"},
+            ],
+            [
+                {"text": "✏️ Request Revision", "callback_data": f"revise:{application_id}"},
+            ],
+        ]
+    }
+
+
 def notify_manager_channels(
     db: Session,
     application: Application,
@@ -86,14 +98,84 @@ def notify_manager_channels(
     if settings.telegram_bot_token and settings.telegram_chat_id:
         try:
             url = f"https://api.telegram.org/bot{settings.telegram_bot_token}/sendMessage"
+            payload: Dict[str, Any] = {
+                "chat_id": settings.telegram_chat_id,
+                "text": f"{subject}\n\n{body}"[:4000],
+            }
+            if application.decision is None:
+                payload["reply_markup"] = build_telegram_reply_markup(application.id)
             with httpx.Client(timeout=15) as client:
-                resp = client.post(
-                    url,
-                    json={
-                        "chat_id": settings.telegram_chat_id,
-                        "text": f"{subject}\n\n{body}"[:4000],
-                    },
-                )
+                resp = client.post(url, json=payload)
                 resp.raise_for_status()
         except Exception as exc:
             logger.warning("Telegram notification failed for %s: %s", application.reference_code, exc)
+
+
+def _get_acting_manager(db: Session) -> ManagerUser:
+    mgr = db.query(ManagerUser).filter(ManagerUser.is_active.is_(True)).order_by(ManagerUser.id.asc()).first()
+    if not mgr:
+        raise HTTPException(
+            status_code=500,
+            detail="No active manager user exists. Run scripts/create_manager.py first.",
+        )
+    return mgr
+
+
+def handle_telegram_callback(
+    db: Session,
+    *,
+    chat_id: str,
+    callback_data: str,
+) -> Dict[str, Any]:
+    """Process an Approve / Deny / Request Revision button tap from Telegram."""
+    from app.services.workflow import record_decision, request_revision
+
+    if not settings.telegram_chat_id or str(chat_id) != str(settings.telegram_chat_id):
+        return {"ok": False, "toast": "Unauthorized Telegram chat."}
+
+    try:
+        action, app_id_str = callback_data.split(":", 1)
+        app_id = int(app_id_str)
+    except ValueError:
+        return {"ok": False, "toast": "Invalid button action."}
+
+    application = db.query(Application).filter(Application.id == app_id).first()
+    if not application:
+        return {"ok": False, "toast": "Application not found."}
+
+    manager = _get_acting_manager(db)
+
+    try:
+        if action == "approve":
+            decision, email_log = record_decision(
+                db, application, manager, "approved", note="Approved via Telegram testing bot"
+            )
+            return {
+                "ok": True,
+                "toast": f"Approved! Email status: {email_log.status}",
+                "status_line": f"\n\n✅ APPROVED via Telegram (email: {email_log.status}) at {decision.decided_at.isoformat()}",
+                "clear_buttons": True,
+            }
+        if action == "deny":
+            decision, email_log = record_decision(
+                db, application, manager, "denied", note="Denied via Telegram testing bot"
+            )
+            return {
+                "ok": True,
+                "toast": f"Denied. Email status: {email_log.status}",
+                "status_line": f"\n\n❌ DENIED via Telegram (email: {email_log.status}) at {decision.decided_at.isoformat()}",
+                "clear_buttons": True,
+            }
+        if action == "revise":
+            rev, _url, email_log = request_revision(
+                db, application, manager, manager_note="Revision requested via Telegram testing bot"
+            )
+            return {
+                "ok": True,
+                "toast": f"Revision link sent (email: {email_log.status})",
+                "status_line": f"\n\n✏️ REVISION REQUESTED (expires {rev.expires_at.isoformat()}, email: {email_log.status})",
+                "clear_buttons": False,
+            }
+        return {"ok": False, "toast": f"Unknown action: {action}"}
+    except HTTPException as exc:
+        return {"ok": False, "toast": str(exc.detail)}
