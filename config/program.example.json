@@ -1,0 +1,23 @@
+{
+  "_comment": "Reference program profile for adapting this portal to any incubator, hackathon, grant, or startup competition. Map these values to your .env and app/schemas.py.",
+  "organization_name": "Arifa Innovation & Incubation Council (AIIC)",
+  "program_name": "Innovation Voucher Program (IVP)",
+  "location_address": "Arifa Knowledge, Esanur, Keelaiyur, Tamil Nadu 611103",
+  "currency": "INR",
+  "tracks_or_vouchers": {
+    "A": { "label": "Voucher A — Early Validation & PoC", "amount": 300000 },
+    "B": { "label": "Voucher B — Prototype & Commercialization", "amount": 700000 }
+  },
+  "ai_screening": {
+    "checked_fields": ["problem_statement", "solution_proposed"],
+    "min_words_per_field": 80,
+    "advisory_flag_threshold_percent": 15.0,
+    "policy": "Advisory signal only — flagged applications go to manager review for human judgment (Request Revision or Continue to Rubric)."
+  },
+  "uploads": {
+    "max_ppt_mb": 15,
+    "max_consent_mb": 10,
+    "allowed_presentation_formats": [".ppt", ".pptx", ".pdf"]
+  },
+  "revision_link_ttl_hours": 72
+}

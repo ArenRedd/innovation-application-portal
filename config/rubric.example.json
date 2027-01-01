@@ -1,0 +1,34 @@
+{
+  "_comment": "Reference rubric schema mirroring app/services/rubric.py (45/25/20/10 = 100). Totals are always computed server-side in Python — never trusted from the LLM.",
+  "prompt_version": "v1.0",
+  "temperature": 0,
+  "max_attempts": 3,
+  "strip_applicant_pii": true,
+  "total_max_score": 100,
+  "criteria": [
+    {
+      "key": "innovation",
+      "label": "Innovation & Originality",
+      "max_score": 45,
+      "description": "Novelty and clear advantage over existing solutions."
+    },
+    {
+      "key": "scalability",
+      "label": "Scalability",
+      "max_score": 25,
+      "description": "Ability to grow reliably to more users, regions, and markets."
+    },
+    {
+      "key": "economic_impact",
+      "label": "Economic Impact",
+      "max_score": 20,
+      "description": "Jobs created, income growth, cost savings, and measurable market value."
+    },
+    {
+      "key": "inclusivity_diversity",
+      "label": "Inclusivity & Diversity",
+      "max_score": 10,
+      "description": "Mix of skills and backgrounds on the team, and who benefits from the solution."
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+name: Bug Report
+description: Report a bug, crash, email issue, or broken validation rule.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Tell us clearly what went wrong and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open /apply and submit an application
+        2. Check /manager dashboard
+        3. See error...
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Which stage was affected?
+      options:
+        - Public Form / File Upload
+        - Stage 1 — AI Detection (PyTorch / ONNX)
+        - Stage 2 — Rubric Evaluation (LLM)
+        - Stage 3 — Manager Approval / Email / Telegram
+        - Deployment (Docker / Render / GitHub Pages)
+        - Other
+    validations:
+      required: true

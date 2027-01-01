@@ -1,0 +1,16 @@
+name: Adopter Question / Feedback
+description: Non-technical question about running an incubator, grant, or hackathon on this portal.
+labels: ["question"]
+body:
+  - type: input
+    id: program-type
+    attributes:
+      label: Program type
+      placeholder: "e.g. University incubator, national hackathon, CSR grant cohort"
+  - type: textarea
+    id: details
+    attributes:
+      label: How can we help?
+      description: Share your workflow question, rubric idea, or email template feedback (no real applicant data please).
+    validations:
+      required: true
