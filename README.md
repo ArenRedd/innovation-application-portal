@@ -25,13 +25,6 @@ If you have ever helped run an **incubation cohort, startup pitch contest, colle
 - **Generic AI copy drowns out real builders.** Honest teams who spent weeks talking to farmers, clinics, or customers sit buried beside polished, copy-pasted LLM essays that look convincing at a midnight skim.
 - **Scoring drifts with fatigue and bias.** Entry #4 gets evaluated carefully with a fresh cup of coffee. Entry #187 gets skimmed in 40 seconds by someone who recognizes the founder's name or college. Nobody remembers *why* a team got a 68 vs an 82.
 - **One bad click creates real damage.** Two organizers reply to the same founder with conflicting decisions. An internal rubric score accidentally slips into an approval email. A rejected email fails silently in spam and the team never hears back.
-- **Commercial grant portals price out community builders.** Off-the-shelf tools routinely cost thousands of dollars a year just to collect forms, manage a rubric, and send status emails.
-
-<p align="center">
-  <img src="https://media.giphy.com/media/Yra5D7TBosllmwnGhG/giphy.gif" alt="Reviewers buried under stacks of applications before using the portal" width="380" />
-</p>
-
-<p align="center"><em>Every incubator coordinator at 11:45 PM the night before shortlist day.</em></p>
 
 ---
 
@@ -43,7 +36,7 @@ This platform brings the **entire lifecycle under one open-source roof**: receiv
 | :--- | :--- |
 | Clean, calm dashboard showing status, AI score, and rubric score at a glance | FastAPI + SQLAlchemy backend (SQLite out of the box, PostgreSQL-ready) |
 | **No auto-rejections:** flagged essays pause so humans choose *Request Revision* or *Continue to Rubric* | Dual AI detector: lean CPU **ONNX DistilBERT INT8** (free tier) or full **Desklib DeBERTa-v2** (PyTorch) |
-| Clear 4-part rubric breakdown (`45 / 25 / 20 / 10`) with 2-sentence written reasons | Zero-PII payload stripping, `<APPLICANT_DATA>` prompt-injection fencing & strict Pydantic schema checks |
+| Clear 4-part rubric breakdown (`45 / 25 / 20 / 10`) with 2-sentence written reasons | Contact fields withheld from the LLM, `<APPLICANT_DATA>` prompt-injection fencing & strict Pydantic schema checks |
 | One-click **Approve / Deny** lock (no accidental double emails!) + **Retry** button on failed emails | Atomic SQL conditional `UPDATE` prevents race conditions across dashboard + Telegram buttons |
 | Private, expiring link lets applicants rewrite flagged narratives without re-uploading everything | OpenAI-compatible LLM adapter (NVIDIA NIM, Groq, OpenAI, Ollama) + any SMTP relay (Brevo, SES, Gmail) |
 | Optional **Telegram buttons** to approve, deny, or request revisions between pitch sessions | **Docker Compose**, **Render + GitHub Pages** blueprint, zero-build editorial UI & **pytest** suite |
@@ -82,7 +75,7 @@ This platform brings the **entire lifecycle under one open-source roof**: receiv
 - **Detector offline?** Queues safely as `pending_ai_check` — **never invents a fake score**.
 
 ### Stage 2 — Blind, Strict Rubric Evaluation (`45 / 25 / 20 / 10 = 100`)
-- **Zero-PII before LLM:** Applicant name, email, and phone number are stripped before the proposal ever leaves your server.
+- **Data minimisation:** Applicant name, email, and phone fields are not sent to the LLM. Personal details typed into free-text answers are still sent.
 - **Prompt-injection hardened:** Every word the applicant wrote is wrapped inside `<APPLICANT_DATA>` delimiters and treated strictly as untrusted data.
 - **Exact rule enforcement:** The evaluator must return valid JSON matching four exact keys and integer ranges:
   - **Innovation** (`0–45`) — Novelty and advantage over existing solutions
@@ -95,10 +88,6 @@ This platform brings the **entire lifecycle under one open-source roof**: receiv
 - Managers download pitch decks and consent letters securely behind login (`storage/` lives **outside** `/static`).
 - An **atomic single-decision database lock** guarantees one final outcome per application — even if two people click at the same moment or someone taps a Telegram button twice.
 - Approval emails stay clear and respectful (**no leaked rubric scores**, no ambiguous *"shortlisted"* / *"selected"* wording), and every SMTP attempt is recorded with a **one-click Retry** if mail delivery ever hiccups.
-
-<p align="center">
-  <img src="https://media.giphy.com/media/eoFJSruUWf7qq1zNHD/giphy.gif" alt="Approved stamp gif" width="320" />
-</p>
 
 ---
 
@@ -128,7 +117,7 @@ docker compose exec portal python scripts/create_manager.py
 
 Open **`http://127.0.0.1:8000`** for the public portal and **`http://127.0.0.1:8000/manager/login`** for the manager dashboard.
 
-> Running a high-volume cohort? Start PostgreSQL too with `docker compose --profile postgres up --build -d`.
+> To use PostgreSQL, set `POSTGRES_PASSWORD` and `DOCKER_DATABASE_URL=postgresql+psycopg://portal:<password>@postgres:5432/innovation_portal` in `.env`, then run `docker compose --profile postgres up --build -d`.
 
 ### Option B — Local Python Virtual Environment
 
@@ -211,6 +200,15 @@ innovation-application-portal/
 
 ---
 
+## Limitations
+
+- AI-text detectors make mistakes. Treat the score as a prompt for human review, never as proof.
+- LLM rubric scores are advisory; people make every final decision.
+- Docker uses the compact detector. The larger DeBERTa model needs `requirements.txt` and extra setup.
+- Review your data protection obligations before collecting real applications.
+
+---
+
 ## Running Tests
 
 Tests isolate the database and upload directory and mock both the LLM and SMTP server:
@@ -231,6 +229,12 @@ High-impact areas looking for contributors:
 - Multi-reviewer blind scoring & consensus views
 - CSV / Excel / PDF shortlist export for jury meetings
 - Slack / Discord / Microsoft Teams action webhooks alongside Telegram
+
+---
+
+## Infrastructure
+
+We are applying to the BlueServers free server program. If approved, BlueServers will be acknowledged here as our infrastructure partner.
 
 ---
 

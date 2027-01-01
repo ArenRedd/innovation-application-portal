@@ -15,6 +15,9 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 COPY . .
 
+# Fetch the pinned compact AI-text detector.
+RUN python scripts/download_detector.py
+
 # Persistent storage directories (mount volumes in docker-compose.yml)
 RUN mkdir -p /app/data /app/storage
 

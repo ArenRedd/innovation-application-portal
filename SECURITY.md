@@ -16,7 +16,7 @@ We aim to acknowledge reports within **48 hours** and share a remediation timeli
 
 This portal handles sensitive applicant proposals, attachments, and review decisions. By design, it enforces:
 
-- **Zero-PII Rubric Evaluation:** Applicant names, emails, and phone numbers are stripped before any text is sent to the external LLM evaluator (`app/services/rubric.py`).
+- **Data-minimised Rubric Evaluation:** Applicant name, email, and phone fields are not sent to the external LLM evaluator; free text is sent as written (`app/services/rubric.py`).
 - **Prompt-Injection Fencing:** Applicant narratives are wrapped inside `<APPLICANT_DATA>` delimiters and validated against strict exact-key Pydantic schemas (`45 / 25 / 20 / 10`), with totals computed in server-side Python — never trusted from the model.
 - **Atomic Single-Decision Locking:** SQL conditional updates prevent concurrent double-clicks or Telegram/dashboard races from emailing an applicant twice.
 - **Isolated File Storage:** Uploaded PPT/PPTX/PDF pitch decks and consent letters are stored **outside** `/static` and served strictly behind authenticated manager endpoints.

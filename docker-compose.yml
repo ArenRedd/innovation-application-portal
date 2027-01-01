@@ -3,15 +3,17 @@ services:
     build:
       context: .
       args:
-        REQUIREMENTS_FILE: requirements-render.txt
+        REQUIREMENTS_FILE: requirements-render.txt  # compact ONNX detector
     container_name: innovation-portal-api
     env_file:
       - .env
     environment:
       APP_ENV: production
-      DATABASE_URL: sqlite:///./data/aiic_ivp.db
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-sqlite:///./data/aiic_ivp.db}
       STORAGE_DIR: /app/storage
-      AI_DETECTOR_SKIP_LOAD: ${AI_DETECTOR_SKIP_LOAD:-1}
+      AI_DETECTOR_SKIP_LOAD: ${DOCKER_DETECTOR_SKIP_LOAD:-0}
+      AI_DETECTOR_BACKEND: onnx
+      AI_DETECTOR_MODEL: bsgcasa/ai-text-detector-distilbert
     ports:
       - "8000:8000"
     volumes:
